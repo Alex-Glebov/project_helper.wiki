@@ -94,6 +94,20 @@ All datetime handling follows this flow:
 User Input → to_utc() → Search → to_local_timezone() → Output
 ```
 
+## Timestamp Precision
+
+The price data files store timestamps with **nanosecond precision** (pandas `datetime64[ns, UTC]`). However, Python's `datetime` objects only support **microsecond precision**.
+
+**Important:** When returning timestamps to users (e.g., in `get_closest_price_with_time()`), the package converts pandas timestamps to Python datetime objects. This conversion:
+
+- Preserves microsecond precision
+- Truncates sub-microsecond (nanosecond) precision
+- Is a known limitation of Python standard library
+
+**Why not truncate earlier?** Analysis of price files shows significant duplicate timestamps at microsecond precision (e.g., 68,220 duplicates in a single BTC_USDT file), many with different prices. Truncating before the search could merge distinct trades.
+
+**Implementation:** The code suppresses the pandas `UserWarning` about discarding nanoseconds, as this is an accepted limitation rather than an error. See `core.py:231` and `api.py:136`.
+
 ## File Discovery
 
 Files are discovered using the pattern:

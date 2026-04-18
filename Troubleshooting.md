@@ -89,6 +89,23 @@ utc_dt = to_utc(naive_dt)
 
 ---
 
+### Timestamp Precision Warning
+
+**Note:** The price data files contain timestamps with **nanosecond precision**, while Python's `datetime` objects only support **microsecond precision**. 
+
+This is a known limitation of the Python standard library, not a bug in this package. When converting pandas timestamps to Python datetime objects, nanoseconds are silently truncated.
+
+**Important:** Do NOT truncate timestamps to microseconds before searching. Analysis shows that price files can have many trades occurring at the same microsecond but different nanoseconds (e.g., 68,220 duplicates at microsecond precision in a typical BTC_USDT file, many with different prices).
+
+**Implementation Details:**
+- Pandas timestamps: `datetime64[ns, UTC]` (nanosecond precision)
+- Python datetime: `datetime` (microsecond precision)
+- The conversion preserves microsecond precision, truncates sub-microsecond
+
+This warning is suppressed in the code as it's an accepted limitation. See `core.py:231` and `api.py:136` for implementation.
+
+---
+
 ### Chain resolution fails
 
 **Cause:** No path found between currencies.
